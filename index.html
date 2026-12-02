@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SAN ANDREAS CAM — Filtro 3D Clássico GTA</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts inspiradas na tipografia e HUD do GTA San Andreas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@600;700&family=Roboto+Condensed:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gta-black: #0d0d0d;
+      --gta-grove: #388e3c;
+      --gta-grove-dark: #256028;
+      --gta-gold: #e5a93c;
+      --gta-gold-light: #ffd166;
+      --gta-white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--gta-black);
+      color: var(--gta-white);
+      font-family: 'Chakra Petch', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(229, 169, 60, 0.14) 0%, transparent 60%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 4px);
+    }
+
+    /* Tipografia estilo Pricedown / GTA Title */
+    .gta-title {
+      font-family: 'Anton', sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      -webkit-text-stroke: 1.5px #000000;
+      text-shadow: 3px 3px 0px #000000;
+    }
+
+    .gta-hud-text {
+      font-family: 'Roboto Condensed', sans-serif;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-shadow: 2px 2px 0px #000000;
+    }
+
+    /* Bordas e botões estilo HUD clássico PS2 */
+    .gta-card {
+      background: #141414;
+      border: 3px solid #000000;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12), 6px 6px 0px #000000;
+    }
+
+    .gta-btn {
+      border: 3px solid #000000;
+      box-shadow: 4px 4px 0px #000000;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      font-family: 'Anton', sans-serif;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-shadow: 1.5px 1.5px 0px #000000;
+      cursor: pointer;
+    }
+
+    .gta-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #000000;
+    }
+
+    .gta-btn-grove {
+      background-color: var(--gta-grove);
+      color: #ffffff;
+    }
+    .gta-btn-grove:hover {
+      filter: brightness(1.08);
+    }
+
+    .gta-btn-gold {
+      background-color: var(--gta-gold);
+      color: #0d0d0d;
+      text-shadow: none;
+    }
+    .gta-btn-gold:hover {
+      filter: brightness(1.08);
+    }
+
+    .gta-btn-dark {
+      background-color: #242424;
+      color: #ffffff;
+    }
+    .gta-btn-dark:hover {
+      background-color: #2f2f2f;
+    }
+
+    /* Mira clássica da câmera fotográfica do CJ */
+    .cj-viewfinder-corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-color: rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      z-index: 15;
+    }
+    .corner-tl { top: 14px; left: 14px; border-top: 3px solid; border-left: 3px solid; }
+    .corner-tr { top: 14px; right: 14px; border-top: 3px solid; border-right: 3px solid; }
+    .corner-bl { bottom: 14px; left: 14px; border-bottom: 3px solid; border-left: 3px solid; }
+    .corner-br { bottom: 14px; right: 14px; border-bottom: 3px solid; border-right: 3px solid; }
+
+    /* Animação do selo Mission Passed */
+    @keyframes missionPassedPop {
+      0% { transform: scale(0.7) rotate(-4deg); opacity: 0; }
+      70% { transform: scale(1.06) rotate(1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .mission-passed-anim {
+      animation: missionPassedPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Scanline sutil estilo TV de tubo / PS2 */
+    .ps2-scanlines {
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.22) 50%
+      );
+      background-size: 100% 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between">
+
+  <!-- Container Principal Mobile-First -->
+  <div class="w-full max-w-[480px] min-h-screen flex flex-col justify-between px-3 py-3 sm:py-5">
+
+    <!-- TOPO: MINI HUD CLÁSSICO GTA SAN ANDREAS -->
+    <header class="gta-card rounded-xl px-3.5 py-2.5 flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2.5">
+        <!-- Ícone da Câmera Fotográfica do HUD do CJ -->
+        <div class="w-11 h-11 rounded-lg bg-[#1f1f1f] border-2 border-black flex items-center justify-center shadow-inner relative">
+          <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+          </svg>
+          <span class="absolute -bottom-1 -right-1 bg-[#388e3c] text-[9px] font-bold px-1 rounded border border-black text-white">04</span>
+        </div>
+        <div>
+          <h1 class="gta-title text-2xl leading-none text-[#e5a93c]">SAN ANDREAS CAM</h1>
+          <p class="gta-hud-text text-[11px] text-neutral-300 mt-0.5">RENDERWARE 3D ENGINE • PS2 EDITION</p>
+        </div>
+      </div>
+
+      <!-- Barra de Status estilo HUD (Respect + / Relógio) -->
+      <div class="flex flex-col items-end">
+        <span id="hudClock" class="gta-hud-text text-base font-bold text-white leading-none">21:37</span>
+        <div class="mt-1 flex items-center gap-1.5">
+          <span class="text-[10px] font-bold text-[#388e3c] gta-hud-text">RESPECT +</span>
+          <div class="w-14 h-2.5 bg-black border border-neutral-600 rounded-sm overflow-hidden p-[1px]">
+            <div class="h-full bg-[#388e3c] w-[88%]"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ÁREA CENTRAL DINÂMICA -->
+    <main class="flex-1 flex flex-col justify-center">
+
+      <!-- =========================================================
+           ETAPA 1: VISOR DA CÂMERA & UPLOAD MOBILE
+      ========================================================= -->
+      <section id="stepCamera" class="flex flex-col gap-3">
+        <div class="gta-card rounded-2xl overflow-hidden relative bg-black aspect-[3/4] w-full flex items-center justify-center">
+          <!-- Vídeo ao vivo da câmera -->
+          <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+
+          <!-- Mira clássica da câmera do GTA SA -->
+          <div class="cj-viewfinder-corner corner-tl"></div>
+          <div class="cj-viewfinder-corner corner-tr"></div>
+          <div class="cj-viewfinder-corner corner-bl"></div>
+          <div class="cj-viewfinder-corner corner-br"></div>
+
+          <!-- Retículo central -->
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-10 opacity-60">
+            <div class="w-10 h-10 border-2 border-white/80 rounded-full flex items-center justify-center">
+              <div class="w-1.5 h-1.5 bg-[#e5a93c] rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- Tag superior dentro do visor -->
+          <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-black/75 border border-white/30 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+            <span id="recDot" class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+            <span id="cameraStatusLabel" class="gta-hud-text text-[11px] text-white">INICIANDO LENTE...</span>
+          </div>
+
+          <!-- Botão de alternar câmera frontal / traseira -->
+          <button id="btnSwitchCamera" type="button" title="Alternar Câmera"
+            class="hidden absolute bottom-3 right-3 z-20 w-11 h-11 rounded-full bg-black/80 border-2 border-white text-white flex items-center justify-center active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+
+          <!-- Estado Fallback caso getUserMedia não esteja disponível ou aguardando permissão -->
+          <div id="cameraFallbackView" class="flex flex-col items-center justify-center text-center p-6 z-10">
+            <div class="w-16 h-16 rounded-2xl bg-[#1e1e1e] border-2 border-[#e5a93c] flex items-center justify-center mb-3 shadow-lg">
+              <svg class="w-9 h-9 text-[#e5a93c]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <p class="gta-title text-xl text-white mb-1">CÂMERA PRONTA PARA A MISSÃO</p>
+            <p id="cameraFallbackMsg" class="text-xs text-neutral-300 max-w-[260px] mb-4 leading-relaxed">
+              Ative a câmera ao vivo abaixo ou use a câmera nativa / galeria do seu celular para começar.
+            </p>
+            <button id="btnEnableCamera" type="button" class="gta-btn gta-btn-gold px-4 py-2.5 rounded-xl text-base">
+              ATIVAR CÂMERA AO VIVO
+            </button>
+          </div>
+        </div>
+
+        <!-- Controles de Disparo e Fallback Mobile -->
+        <div class="gta-card rounded-2xl p-3 flex flex-col gap-2.5">
+          <!-- Botão Principal Obturador (quando câmera ao vivo ativa) -->
+          <button id="btnCaptureLive" type="button" disabled
+            class="gta-btn gta-btn-grove w-full py-3.5 rounded-xl text-xl flex items-center justify-center gap-2.5 disabled:opacity-40 disabled:pointer-events-none">
+            <span class="w-4 h-4 rounded-full bg-white border-2 border-black inline-block"></span>
+            TIRAR FOTO AGORA
+          </button>
+
+          <!-- Linha divisória -->
+          <div class="flex items-center gap-2 my-0.5">
+            <div class="h-[1px] bg-neutral-700 flex-1"></div>
+            <span class="text-[11px] text-neutral-400 font-bold uppercase">OU USE O CELULAR</span>
+            <div class="h-[1px] bg-neutral-700 flex-1"></div>
+          </div>
+
+          <!-- Botões de Câmera Nativa e Galeria (100% compatível com Android/iOS/Iframes) -->
+          <div class="grid grid-cols-2 gap-2">
+            <label for="inputNativeCamera" class="gta-btn gta-btn-gold py-2.5 px-2 rounded-xl text-sm text-center flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              </svg>
+              CÂMERA NATIVA
+            </label>
+            <input id="inputNativeCamera" type="file" accept="image/*" capture="user" class="hidden" />
+
+            <label for="inputGallery" class="gta-btn gta-btn-dark py-2.5 px-2 rounded-xl text-sm text-center flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              GALERIA DE FOTOS
+            </label>
+            <input id="inputGallery" type="file" accept="image/*" class="hidden" />
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           ETAPA 2: PRÉVIA DA FOTO & CONFIRMAÇÃO PARA IA
+      ========================================================= -->
+      <section id="stepPreview" class="hidden flex-col gap-3">
+        <div class="gta-card rounded-2xl overflow-hidden relative bg-black aspect-[3/4] w-full flex items-center justify-center">
+          <img id="previewImage" src="" alt="Prévia da Foto" class="w-full h-full object-cover" />
+          <div class="absolute top-3 left-3 bg-black/80 border border-white/40 px-2.5 py-1 rounded-lg">
+            <span class="gta-hud-text text-xs text-[#e5a93c]">FOTO ORIGINAL CAPTURADA</span>
+          </div>
+        </div>
+
+        <div class="gta-card rounded-2xl p-3 flex flex-col gap-2.5">
+          <button id="btnTransformGTA" type="button"
+            class="gta-btn gta-btn-grove w-full py-3.5 rounded-xl text-xl flex items-center justify-center gap-2">
+            <span>TRANSFORMAR EM GTA SAN ANDREAS</span>
+          </button>
+
+          <button id="btnRetake" type="button"
+            class="gta-btn gta-btn-dark w-full py-2.5 rounded-xl text-base">
+            REFAZER FOTO
+          </button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           ETAPA 3: TELA DE CARREGAMENTO CLÁSSICA GTA SAN ANDREAS
+      ========================================================= -->
+      <section id="stepLoading" class="hidden flex-col gap-3">
+        <div class="gta-card rounded-2xl p-6 bg-[#0b0b0b] relative overflow-hidden aspect-[3/4] flex flex-col justify-between">
+          <div class="ps2-scanlines absolute inset-0 pointer-events-none"></div>
+
+          <!-- Topo estilizado da tela de loading -->
+          <div class="z-10">
+            <span class="inline-block bg-[#e5a93c] text-black font-bold text-xs px-2.5 py-0.5 rounded border border-black uppercase mb-2">
+              LOADING MISSION...
+            </span>
+            <h2 class="gta-title text-3xl text-white leading-tight">
+              CONVERTENDO PARA <span class="text-[#388e3c]">LOS SANTOS 2004</span>
+            </h2>
+          </div>
+
+          <!-- Miniatura com efeito de processamento -->
+          <div class="relative mx-auto w-44 h-44 rounded-xl overflow-hidden border-4 border-black shadow-2xl z-10">
+            <img id="loadingThumb" src="" alt="Processando" class="w-full h-full object-cover opacity-75 contrast-125" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-[#e5a93c]/20 flex items-end justify-center p-2">
+              <span class="gta-hud-text text-xs text-[#ffd166] animate-pulse">RENDERWARE ENGINE</span>
+            </div>
+          </div>
+
+          <!-- Barra de Progresso Clássica GTA SA -->
+          <div class="z-10 flex flex-col gap-2">
+            <p id="loadingMessage" class="gta-hud-text text-sm text-[#e5a93c] text-center">
+              CARREGANDO TEXTURAS RENDERWARE...
+            </p>
+            <div class="w-full h-5 bg-black border-2 border-white/80 rounded-md p-0.5 overflow-hidden">
+              <div id="loadingBar" class="h-full bg-gradient-to-r from-[#388e3c] via-[#e5a93c] to-[#ffd166] transition-all duration-300 rounded-xs" style="width: 12%;"></div>
+            </div>
+            <p class="text-[11px] text-neutral-400 text-center">
+              Aguarde alguns segundos enquanto a IA modela os gráficos 3D clássicos.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           ETAPA 4: RESULTADO FINAL + MISSION PASSED + DOWNLOAD
+      ========================================================= -->
+      <section id="stepResult" class="hidden flex-col gap-3">
+        <div class="gta-card rounded-2xl overflow-hidden relative bg-black aspect-[3/4] w-full flex items-center justify-center">
+          <img id="resultImage" src="" alt="Foto Estilo GTA San Andreas" class="w-full h-full object-cover" />
+
+          <!-- Selo Mission Passed estilo GTA San Andreas -->
+          <div class="mission-passed-anim absolute top-3 inset-x-3 flex flex-col items-center pointer-events-none">
+            <div class="bg-black/85 border-2 border-[#e5a93c] px-4 py-1.5 rounded-xl shadow-xl text-center">
+              <p class="gta-title text-2xl text-[#e5a93c] leading-none">MISSION PASSED!</p>
+              <p class="gta-hud-text text-sm font-bold text-white leading-tight mt-0.5">RESPECT +</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botões de Ação: Download e Compartilhamento -->
+        <div class="gta-card rounded-2xl p-3 flex flex-col gap-2.5">
+          <button id="btnDownload" type="button"
+            class="gta-btn gta-btn-grove w-full py-3.5 rounded-xl text-xl flex items-center justify-center gap-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            BAIXAR FOTO NO CELULAR
+          </button>
+
+          <button id="btnShare" type="button"
+            class="gta-btn gta-btn-gold w-full py-3 rounded-xl text-base flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            SALVAR / COMPARTILHAR (iOS / ANDROID)
+          </button>
+
+          <button id="btnNewPhoto" type="button"
+            class="gta-btn gta-btn-dark w-full py-2.5 rounded-xl text-base">
+            TIRAR OUTRA FOTO
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- CAIXA DE MENSAGEM / ALERTA PERSONALIZADA (SEM ALERT NATIVO) -->
+    <div id="toastBox" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[440px] gta-card bg-[#1a1a1a] border-[#e5a93c] rounded-xl p-3.5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p id="toastTitle" class="gta-title text-base text-[#e5a93c]">AVISO DA GANGUE</p>
+          <p id="toastMessage" class="text-xs text-white mt-0.5 leading-relaxed"></p>
+        </div>
+        <button id="btnCloseToast" type="button" class="text-neutral-400 hover:text-white font-bold text-sm px-2 py-1">✕</button>
+      </div>
+      <div id="toastActionRow" class="hidden mt-2.5 flex justify-end">
+        <button id="btnRetryAction" type="button" class="gta-btn gta-btn-gold px-3 py-1.5 rounded-lg text-xs">
+          TENTAR NOVAMENTE
+        </button>
+      </div>
+    </div>
+
+    <!-- Canvas oculto para redimensionamento e espelhamento de imagem -->
+    <canvas id="hiddenCanvas" class="hidden"></canvas>
+
+    <!-- Rodapé discreto -->
+    <footer class="text-center mt-3 pb-1">
+      <p class="gta-hud-text text-[10px] text-neutral-500">
+        GROVE STREET PHOTO BOOTH • EDIÇÃO DE ANIVERSÁRIO
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DA API GEMINI (GERAÇÃO / EDIÇÃO DE IMAGEM)
+    // =========================================================================
+    const apiKey = ""; // Fornecido automaticamente pelo ambiente em tempo de execução
+    const GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
+
+    const GTA_STYLE_PROMPT =
+      "Transform this exact photo into a classic 2004 Grand Theft Auto: San Andreas PlayStation 2 / PC RenderWare engine 3D video game screenshot. Preserve the exact people, faces, poses, expressions, hair, accessories, and composition from the original photo, but convert everyone and the entire background into authentic early-2000s low-poly 3D character models with slightly angular polygon geometry, painted low-resolution PS2 skin and clothing textures, classic GTA San Andreas warm golden-orange Los Santos lighting, subtle ambient occlusion, and 2004 video game graphics aesthetic. Do not make it look like modern photorealistic GTA 5 or GTA 6; make it look authentically like classic 2004 GTA San Andreas 3D gameplay graphics.";
+
+    // =========================================================================
+    // ELEMENTOS DO DOM E ESTADO DA APLICAÇÃO
+    // =========================================================================
+    const stepCamera = document.getElementById("stepCamera");
+    const stepPreview = document.getElementById("stepPreview");
+    const stepLoading = document.getElementById("stepLoading");
+    const stepResult = document.getElementById("stepResult");
+
+    const cameraVideo = document.getElementById("cameraVideo");
+    const cameraFallbackView = document.getElementById("cameraFallbackView");
+    const cameraFallbackMsg = document.getElementById("cameraFallbackMsg");
+    const cameraStatusLabel = document.getElementById("cameraStatusLabel");
+    const btnEnableCamera = document.getElementById("btnEnableCamera");
+    const btnSwitchCamera = document.getElementById("btnSwitchCamera");
+    const btnCaptureLive = document.getElementById("btnCaptureLive");
+
+    const inputNativeCamera = document.getElementById("inputNativeCamera");
+    const inputGallery = document.getElementById("inputGallery");
+
+    const previewImage = document.getElementById("previewImage");
+    const btnTransformGTA = document.getElementById("btnTransformGTA");
+    const btnRetake = document.getElementById("btnRetake");
+
+    const loadingThumb = document.getElementById("loadingThumb");
+    const loadingMessage = document.getElementById("loadingMessage");
+    const loadingBar = document.getElementById("loadingBar");
+
+    const resultImage = document.getElementById("resultImage");
+    const btnDownload = document.getElementById("btnDownload");
+    const btnShare = document.getElementById("btnShare");
+    const btnNewPhoto = document.getElementById("btnNewPhoto");
+
+    const toastBox = document.getElementById("toastBox");
+    const toastTitle = document.getElementById("toastTitle");
+    const toastMessage = document.getElementById("toastMessage");
+    const toastActionRow = document.getElementById("toastActionRow");
+    const btnCloseToast = document.getElementById("btnCloseToast");
+    const btnRetryAction = document.getElementById("btnRetryAction");
+
+    const hiddenCanvas = document.getElementById("hiddenCanvas");
+
+    let currentStream = null;
+    let currentFacingMode = "user"; // 'user' (frontal) ou 'environment' (traseira)
+    let processedBase64Jpeg = null;  // Base64 puro (sem prefixo data:) enviado à API
+    let processedPreviewDataUrl = null;
+    let generatedImageDataUrl = null;
+    let loadingInterval = null;
+
+    // =========================================================================
+    // RELÓGIO ESTILO HUD DO GTA NO TOPO
+    // =========================================================================
+    function updateHudClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("hudClock").textContent = `${hh}:${mm}`;
+    }
+    updateHudClock();
+    setInterval(updateHudClock, 15000);
+
+    // =========================================================================
+    // CONTROLE DE TELAS E NOTIFICAÇÕES (TOAST)
+    // =========================================================================
+    function showStep(stepElement) {
+      [stepCamera, stepPreview, stepLoading, stepResult].forEach((el) => {
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      });
+      stepElement.classList.remove("hidden");
+      stepElement.classList.add("flex");
+    }
+
+    function showToast(title, message, showRetry = false) {
+      toastTitle.textContent = title;
+      toastMessage.textContent = message;
+      if (showRetry) {
+        toastActionRow.classList.remove("hidden");
+      } else {
+        toastActionRow.classList.add("hidden");
+      }
+      toastBox.classList.remove("hidden");
+    }
+
+    function hideToast() {
+      toastBox.classList.add("hidden");
+    }
+
+    btnCloseToast.addEventListener("click", hideToast);
+    btnRetryAction.addEventListener("click", () => {
+      hideToast();
+      processImageWithGemini();
+    });
+
+    // =========================================================================
+    // FUNCIONALIDADE 1: CÂMERA AO VIVO (getUserMedia) + FALLBACK MOBILE
+    // =========================================================================
+    function stopCameraStream() {
+      if (currentStream) {
+        currentStream.getTracks().forEach((track) => track.stop());
+        currentStream = null;
+      }
+    }
+
+    async function startCamera() {
+      hideToast();
+      stopCameraStream();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraStatusLabel.textContent = "MODO CÂMERA NATIVA";
+        cameraFallbackMsg.textContent =
+          "Seu navegador não permite câmera embutida aqui. Use os botões 'Câmera Nativa' ou 'Galeria' abaixo!";
+        return;
+      }
+
+      try {
+        cameraStatusLabel.textContent = "ACESSANDO LENTE...";
+        const constraints = {
+          video: {
+            facingMode: { ideal: currentFacingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 1706 }
+          },
+          audio: false
+        };
+
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        cameraVideo.srcObject = currentStream;
+
+        // Aplica espelhamento visual apenas se estiver na câmera frontal ('user')
+        if (currentFacingMode === "user") {
+          cameraVideo.style.transform = "scaleX(-1)";
+        } else {
+          cameraVideo.style.transform = "scaleX(1)";
+        }
+
+        await cameraVideo.play();
+
+        cameraFallbackView.classList.add("hidden");
+        cameraVideo.classList.remove("hidden");
+        btnSwitchCamera.classList.remove("hidden");
+        btnCaptureLive.disabled = false;
+        cameraStatusLabel.textContent =
+          currentFacingMode === "user" ? "CÂMERA FRONTAL • AO VIVO" : "CÂMERA TRASEIRA • AO VIVO";
+      } catch (err) {
+        cameraVideo.classList.add("hidden");
+        cameraFallbackView.classList.remove("hidden");
+        btnSwitchCamera.classList.add("hidden");
+        btnCaptureLive.disabled = true;
+        cameraStatusLabel.textContent = "CÂMERA BLOQUEADA";
+        cameraFallbackMsg.textContent =
+          "Permissão de câmera ao vivo indisponível neste navegador. Sem problemas: toque em 'CÂMERA NATIVA' ou 'GALERIA DE FOTOS' abaixo!";
+      }
+    }
+
+    btnEnableCamera.addEventListener("click", startCamera);
+
+    btnSwitchCamera.addEventListener("click", () => {
+      currentFacingMode = currentFacingMode === "user" ? "environment" : "user";
+      startCamera();
+    });
+
+    // Pré-processamento em Canvas oculto (redimensiona até 1024px e corrige espelhamento)
+    function prepareImageFromSource(sourceElement, width, height, mirrorHorizontal = false) {
+      const MAX_SIDE = 1024;
+      let targetW = width;
+      let targetH = height;
+
+      if (targetW > MAX_SIDE || targetH > MAX_SIDE) {
+        if (targetW >= targetH) {
+          targetH = Math.round((targetH * MAX_SIDE) / targetW);
+          targetW = MAX_SIDE;
+        } else {
+          targetW = Math.round((targetW * MAX_SIDE) / targetH);
+          targetH = MAX_SIDE;
+        }
+      }
+
+      hiddenCanvas.width = targetW;
+      hiddenCanvas.height = targetH;
+      const ctx = hiddenCanvas.getContext("2d");
+
+      ctx.save();
+      if (mirrorHorizontal) {
+        ctx.translate(targetW, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(sourceElement, 0, 0, targetW, targetH);
+      ctx.restore();
+
+      const dataUrl = hiddenCanvas.toDataURL("image/jpeg", 0.88);
+      processedPreviewDataUrl = dataUrl;
+      processedBase64Jpeg = dataUrl.split(",")[1];
+
+      previewImage.src = processedPreviewDataUrl;
+      loadingThumb.src = processedPreviewDataUrl;
+      stopCameraStream();
+      showStep(stepPreview);
+    }
+
+    // Captura da câmera ao vivo
+    btnCaptureLive.addEventListener("click", () => {
+      if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) return;
+      const shouldMirror = currentFacingMode === "user";
+      prepareImageFromSource(
+        cameraVideo,
+        cameraVideo.videoWidth,
+        cameraVideo.videoHeight,
+        shouldMirror
+      );
+    });
+
+    // Captura via input file (Câmera Nativa ou Galeria)
+    function handleFileInputChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          // Fotos vindas da câmera nativa/galeria já possuem orientação natural correta
+          prepareImageFromSource(img, img.naturalWidth, img.naturalHeight, false);
+        };
+        img.onerror = function () {
+          showToast("ERRO AO LER IMAGEM", "Não foi possível carregar essa foto. Tente outra imagem.");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      // Limpa o input para permitir selecionar a mesma foto novamente se desejar
+      event.target.value = "";
+    }
+
+    inputNativeCamera.addEventListener("change", handleFileInputChange);
+    inputGallery.addEventListener("change", handleFileInputChange);
+
+    // Botão Refazer Foto
+    btnRetake.addEventListener("click", () => {
+      hideToast();
+      showStep(stepCamera);
+      startCamera();
+    });
+
+    // =========================================================================
+    // FUNCIONALIDADE 2: TRANSFORMAÇÃO COM IA (GEMINI IMAGE EDITING)
+    // =========================================================================
+    const loadingPhrases = [
+      "CARREGANDO TEXTURAS RENDERWARE...",
+      "RENDERIZANDO GROVE STREET...",
+      "APLICANDO SHADERS PS2 2004...",
+      "MODELANDO POLÍGONOS CLÁSSICOS...",
+      "AJUSTANDO LUZ DOURADA DE LOS SANTOS..."
+    ];
+
+    function startLoadingAnimation() {
+      let progress = 10;
+      let phraseIdx = 0;
+      loadingBar.style.width = `${progress}%`;
+      loadingMessage.textContent = loadingPhrases[0];
+
+      loadingInterval = setInterval(() => {
+        if (progress < 90) {
+          progress += Math.floor(Math.random() * 8) + 3;
+          if (progress > 92) progress = 92;
+          loadingBar.style.width = `${progress}%`;
+        }
+        phraseIdx = (phraseIdx + 1) % loadingPhrases.length;
+        loadingMessage.textContent = loadingPhrases[phraseIdx];
+      }, 1600);
+    }
+
+    function stopLoadingAnimation(completed = false) {
+      if (loadingInterval) {
+        clearInterval(loadingInterval);
+        loadingInterval = null;
+      }
+      if (completed) {
+        loadingBar.style.width = "100%";
+      }
+    }
+
+    // Fetch com Exponential Backoff para resiliência em rede móvel
+    async function fetchWithBackoff(url, options, maxRetries = 4) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) {
+            return response;
+          }
+          // Se for erro transitório (429 ou 5xx), tenta novamente com backoff
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise((res) => setTimeout(res, delay));
+            delay *= 2;
+            continue;
+          }
+          const errText = await response.text();
+          throw new Error(`Falha na API (${response.status}): ${errText}`);
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise((res) => setTimeout(res, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    async function processImageWithGemini() {
+      if (!processedBase64Jpeg) {
+        showToast("SEM FOTO", "Tire ou selecione uma foto antes de transformar.");
+        return;
+      }
+
+      hideToast();
+      showStep(stepLoading);
+      startLoadingAnimation();
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_IMAGE_MODEL}:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: GTA_STYLE_PROMPT },
+              {
+                inlineData: {
+                  mimeType: "image/jpeg",
+                  data: processedBase64Jpeg
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseModalities: ["TEXT", "IMAGE"]
+        }
+      };
+
+      try {
+        const response = await fetchWithBackoff(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        const parts = result?.candidates?.[0]?.content?.parts || [];
+        const imagePart = parts.find((p) => p.inlineData && p.inlineData.data);
+
+        if (!imagePart) {
+          throw new Error("A IA não retornou uma imagem válida nesta tentativa.");
+        }
+
+        const outMime = imagePart.inlineData.mimeType || "image/png";
+        generatedImageDataUrl = `data:${outMime};base64,${imagePart.inlineData.data}`;
+
+        stopLoadingAnimation(true);
+        resultImage.src = generatedImageDataUrl;
+        showStep(stepResult);
+      } catch (error) {
+        stopLoadingAnimation(false);
+        showStep(stepPreview);
+        showToast(
+          "MISSÃO INTERROMPIDA (WASTED)",
+          "Não foi possível gerar a imagem agora. Verifique sua conexão 4G/Wi-Fi e toque em 'Tentar Novamente' — sua foto continua salva!",
+          true
+        );
+      }
+    }
+
+    btnTransformGTA.addEventListener("click", processImageWithGemini);
+
+    // =========================================================================
+    // FUNCIONALIDADE 3: DOWNLOAD E COMPARTILHAMENTO MOBILE
+    // =========================================================================
+    function dataUrlToBlob(dataUrl) {
+      const arr = dataUrl.split(",");
+      const mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      return new Blob([u8arr], { type: mime });
+    }
+
+    // Download direto no navegador mobile/desktop
+    btnDownload.addEventListener("click", () => {
+      if (!generatedImageDataUrl) return;
+      try {
+        const blob = dataUrlToBlob(generatedImageDataUrl);
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = `gta-san-andreas-${Date.now()}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+
+        showToast(
+          "MISSION PASSED!",
+          "Foto baixada! Confira a pasta 'Downloads' ou a Galeria do seu celular."
+        );
+      } catch (e) {
+        showToast(
+          "DICA PARA SALVAR",
+          "Pressione e segure o dedo diretamente sobre a foto gerada e escolha 'Salvar Imagem'."
+        );
+      }
+    });
+
+    // Compartilhamento Nativo (Web Share API - ideal para salvar direto no Rolo da Câmera iOS/Android)
+    btnShare.addEventListener("click", async () => {
+      if (!generatedImageDataUrl) return;
+
+      try {
+        const blob = dataUrlToBlob(generatedImageDataUrl);
+        const file = new File([blob], "gta-san-andreas-foto.png", { type: "image/png" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "San Andreas Cam • GTA 2004",
+            text: "Minha foto transformada no estilo clássico de GTA San Andreas!"
+          });
+        } else {
+          // Fallback caso o navegador não suporte Web Share com arquivos
+          btnDownload.click();
+        }
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          btnDownload.click();
+        }
+      }
+    });
+
+    // Reiniciar fluxo para tirar nova foto
+    btnNewPhoto.addEventListener("click", () => {
+      hideToast();
+      generatedImageDataUrl = null;
+      processedBase64Jpeg = null;
+      showStep(stepCamera);
+      startCamera();
+    });
+
+    // Inicializa câmera automaticamente ao abrir o app
+    window.addEventListener("DOMContentLoaded", () => {
+      startCamera();
+    });
+  </script>
+</body>
+</html>
